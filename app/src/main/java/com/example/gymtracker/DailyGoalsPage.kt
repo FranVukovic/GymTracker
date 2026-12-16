@@ -38,9 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.example.gymtracker.ui.theme.GymTrackerTheme
 import java.io.Serializable
 
-// One personal daily goal, e.g. Protein 90 / 150 g.
-// isDone = ticked off for today.
-// Serializable so the list can be kept with rememberSaveable (survives rotation).
 // TODO: move DailyGoal to the database layer.
 // TODO: untick all goals at the start of each new day.
 data class DailyGoal(
@@ -52,7 +49,6 @@ data class DailyGoal(
     val isDone: Boolean = false
 ) : Serializable
 
-// "90/150 g" (or "90/150" when there is no unit).
 fun DailyGoal.progressText(): String = "$current/$target $unit".trim()
 
 @Composable
@@ -76,7 +72,6 @@ fun DailyGoalsPage(
             contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // "+ Add goal" row at the top
             item {
                 OutlinedButton(
                     onClick = { showAddDialog = true },
@@ -104,7 +99,6 @@ fun DailyGoalsPage(
                     )
                 }
             } else {
-                // How many are done and how many are left.
                 item {
                     val doneCount = goals.count { it.isDone }
                     Text(
@@ -114,7 +108,6 @@ fun DailyGoalsPage(
                     )
                 }
                 items(goals, key = { it.id }) { goal ->
-                    // The whole card ticks the goal on and off.
                     GymCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -143,9 +136,6 @@ fun DailyGoalsPage(
     }
 }
 
-// Checkbox + goal name + progress. Done goals are crossed out and grayed.
-// Used on the Daily goals page and on the Home card.
-// onCheckedChange = null means something around the row handles the tap (like a card).
 @Composable
 fun GoalCheckRow(
     goal: DailyGoal,
@@ -183,7 +173,6 @@ private fun AddGoalDialog(
     var target by rememberSaveable { mutableStateOf("") }
     var unit by rememberSaveable { mutableStateOf("") }
 
-    // Add is only possible with a name and a whole number above 0.
     val targetNumber = target.toIntOrNull()
     val canAdd = name.isNotBlank() && targetNumber != null && targetNumber > 0
 

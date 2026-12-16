@@ -29,15 +29,13 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-// Everything needed to draw the current month.
 data class MonthInfo(
-    val title: String,        // e.g. "December 2026"
-    val today: Int,           // day of the month
+    val title: String,
+    val today: Int,
     val daysInMonth: Int,
-    val emptyCells: Int       // empty cells before day 1 (weeks start on Monday)
+    val emptyCells: Int
 )
 
-// java.util.Calendar works on all Android versions (minSdk 24), no library needed.
 fun currentMonth(): MonthInfo {
     val calendar = Calendar.getInstance()
     val firstOfMonth = (calendar.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
@@ -55,7 +53,6 @@ fun currentMonth(): MonthInfo {
 fun CalendarPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val month = remember { currentMonth() }
 
-    // Placeholder workout days (only days before today).
     // TODO: read the real workout history from the database.
     val workoutDays = remember(month) { setOf(2, 5, 9, 12, 16).filter { it < month.today }.toSet() }
 
@@ -88,7 +85,6 @@ fun CalendarPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Legend for the two kinds of highlighted days.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -108,8 +104,6 @@ fun CalendarPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// Weekday labels plus one row per week.
-// compact = small version for the Home card; the full size is used on CalendarPage.
 @Composable
 fun MonthGrid(
     month: MonthInfo,
@@ -117,7 +111,6 @@ fun MonthGrid(
     modifier: Modifier = Modifier,
     workoutDays: Set<Int> = emptySet()
 ) {
-    // null = empty cell, number = day of the month. Split into weeks of 7.
     val cells: List<Int?> = List(month.emptyCells) { null } + (1..month.daysInMonth).toList()
     val weeks = cells.chunked(7)
 
@@ -158,7 +151,6 @@ private fun DayCell(
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // Compact cells are short rectangles, full-size cells are squares.
     val sizeModifier = if (compact) Modifier.height(28.dp) else Modifier.aspectRatio(1f)
 
     Box(
@@ -168,8 +160,6 @@ private fun DayCell(
         contentAlignment = Alignment.Center
     ) {
         if (day != null) {
-            // Today is the "selected" day, so it gets the red fill.
-            // Workout days get a thin red border.
             val dayModifier = if (isToday) {
                 Modifier
                     .fillMaxSize()

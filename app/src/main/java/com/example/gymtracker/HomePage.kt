@@ -21,10 +21,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gymtracker.ui.theme.GymTrackerTheme
 
-// How many goals the Home card shows. The rest are on the Daily goals page.
 private const val MAX_GOALS_ON_HOME = 5
 
-// How many open challenges the Home card shows.
 private const val MAX_CHALLENGES_ON_HOME = 2
 
 @Composable
@@ -74,7 +72,6 @@ fun HomeScreen(
                 if (goals.isEmpty()) {
                     PreviewHint("No goals yet")
                 } else {
-                    // Tapping a checkbox ticks the goal; tapping the rest of the card opens the page.
                     goals.take(MAX_GOALS_ON_HOME).forEach { goal ->
                         GoalCheckRow(
                             goal = goal,
@@ -87,7 +84,6 @@ fun HomeScreen(
 
         item {
             HomeCard(title = "Challenges", onClick = onChallengesClick) {
-                // Show the first challenges that are not ticked off yet.
                 val openChallenges = challenges
                     .filter { it.name !in completedChallenges }
                     .take(MAX_CHALLENGES_ON_HOME)
@@ -104,7 +100,6 @@ fun HomeScreen(
     }
 }
 
-// A clickable GymCard with a centered titleMedium header and a divider under it.
 @Composable
 private fun HomeCard(
     title: String,
@@ -129,7 +124,6 @@ private fun HomeCard(
     }
 }
 
-// Small gray box with the challenge name and description.
 @Composable
 private fun ChallengePreview(challenge: Challenge) {
     Column(

@@ -52,15 +52,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gymtracker.ui.theme.GymTrackerTheme
 
-// ---------- Data ----------
-
-// Which step of the Add workout flow is showing.
 enum class AddWorkoutMode { Choosing, ExistingTemplates, NewTemplate }
 
 data class WorkoutTemplate(
     val id: Int,
     val name: String,
-    val focus: String,            // short subtitle, e.g. "Chest + Triceps"
+    val focus: String,
     val exercises: List<String>
 )
 
@@ -68,7 +65,6 @@ data class WorkoutSet(val reps: String, val weight: String)
 
 private const val CARDIO = "Cardio"
 
-// Hardcoded exercises per muscle group.
 // TODO: load exercises from the database.
 private val exercisesByGroup = mapOf(
     "Chest" to listOf(
@@ -95,17 +91,13 @@ private val exercisesByGroup = mapOf(
 
 private val muscleGroups = exercisesByGroup.keys.toList()
 
-// ---------- Screen ----------
-
 @Composable
 fun AddWorkoutScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // rememberSaveable keeps the chosen mode when the phone is rotated.
     var mode by rememberSaveable { mutableStateOf(AddWorkoutMode.Choosing) }
 
-    // Placeholder templates.
     // TODO: load saved templates from the database.
     val templates = remember {
         mutableStateListOf(
@@ -120,7 +112,6 @@ fun AddWorkoutScreen(
         )
     }
 
-    // System back goes from a list back to the template question.
     BackHandler(enabled = mode != AddWorkoutMode.Choosing) {
         mode = AddWorkoutMode.Choosing
     }
@@ -132,7 +123,6 @@ fun AddWorkoutScreen(
     ) {
         when (mode) {
             AddWorkoutMode.Choosing -> {
-                // Empty screen behind the dialog, with only the title.
                 ScreenTitle(text = "Add workout")
                 TemplatePickerDialog(
                     onUseExisting = { mode = AddWorkoutMode.ExistingTemplates },
@@ -165,8 +155,6 @@ private fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-// ---------- Step 1: the question ----------
-
 @Composable
 private fun TemplatePickerDialog(
     onUseExisting: () -> Unit,
@@ -194,7 +182,6 @@ private fun TemplatePickerDialog(
                 )
             }
         },
-        // The two choices are the cards above, so the only button is Cancel.
         confirmButton = {
             TextButton(onClick = onCancel) {
                 Text(text = "Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,8 +224,6 @@ private fun PickerOption(
     }
 }
 
-// ---------- Step 2a: existing templates ----------
-
 @Composable
 private fun TemplateList(
     templates: List<WorkoutTemplate>,
@@ -248,7 +233,6 @@ private fun TemplateList(
         ScreenTitle(text = "Choose a template")
 
         if (templates.isEmpty()) {
-            // Empty state
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -314,7 +298,6 @@ private fun TemplateCard(template: WorkoutTemplate, modifier: Modifier = Modifie
     }
 }
 
-// Small gray label. Not clickable, so it's a plain Text, not a chip.
 @Composable
 private fun ExerciseTag(text: String) {
     Text(
@@ -327,8 +310,6 @@ private fun ExerciseTag(text: String) {
     )
 }
 
-// ---------- Step 2b: new template ----------
-
 @Composable
 private fun NewTemplateForm(onSaved: () -> Unit) {
     val context = LocalContext.current
@@ -337,13 +318,11 @@ private fun NewTemplateForm(onSaved: () -> Unit) {
     var selectedGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedExercise by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Sets for the exercise that is open right now.
     // TODO: keep sets for every exercise in the template, not only the open one.
     val sets = remember { mutableStateListOf(WorkoutSet(reps = "", weight = "")) }
     var cardioMinutes by rememberSaveable { mutableStateOf("") }
     var cardioSpeed by rememberSaveable { mutableStateOf("") }
 
-    // System back from the set entry goes back to the exercise list.
     BackHandler(enabled = selectedExercise != null) {
         selectedExercise = null
     }
@@ -378,7 +357,6 @@ private fun NewTemplateForm(onSaved: () -> Unit) {
             }
         }
 
-        // The middle part changes with each step and takes all free space.
         Box(modifier = Modifier.weight(1f)) {
             val group = selectedGroup
             val exercise = selectedExercise
@@ -389,7 +367,6 @@ private fun NewTemplateForm(onSaved: () -> Unit) {
                     exercises = exercisesByGroup.getValue(group),
                     onExerciseClick = { name ->
                         selectedExercise = name
-                        // New exercise starts with one empty set.
                         sets.clear()
                         sets.add(WorkoutSet(reps = "", weight = ""))
                         cardioMinutes = ""
@@ -451,7 +428,6 @@ private fun HintText(text: String) {
     )
 }
 
-// FilterChip that fades between red (selected) and gray (not selected).
 @Composable
 private fun MuscleChip(
     name: String,
@@ -509,7 +485,6 @@ private fun ExerciseList(
     }
 }
 
-// Exercise name, one row per set, "+ Add set" and "Done".
 @Composable
 private fun SetEntry(
     exercise: String,
@@ -585,7 +560,6 @@ private fun SetEntryRow(
     }
 }
 
-// Cardio has no sets: just time and speed.
 @Composable
 private fun CardioEntry(
     exercise: String,
@@ -625,7 +599,6 @@ private fun CardioEntry(
     }
 }
 
-// Text field that opens the number keyboard.
 @Composable
 private fun NumberField(
     value: String,

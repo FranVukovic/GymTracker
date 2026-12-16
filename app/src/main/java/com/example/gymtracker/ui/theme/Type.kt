@@ -6,13 +6,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.example.gymtracker.R
 
-// The app font, loaded from res/font
 val AppFontFamily = FontFamily(
     Font(R.font.app_font_regular, FontWeight.Normal),
     Font(R.font.app_font_bold, FontWeight.Bold)
 )
 
-// Start from Material's default sizes and swap in our font for every style.
 private val defaultTypography = Typography()
 
 val Typography = Typography(

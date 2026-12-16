@@ -23,7 +23,6 @@ import com.example.gymtracker.ui.theme.GymTrackerTheme
 
 data class Challenge(val name: String, val description: String)
 
-// Suggestions the user can tick off when done.
 // TODO: load challenges from the database.
 val challenges = listOf(
     Challenge("50 push-ups", "Split them into as many sets as you need."),
@@ -56,7 +55,6 @@ fun ChallengesPage(
     }
 }
 
-// All challenges in one card, one row each, with a checkbox to tick them off.
 @Composable
 fun ChallengesCard(
     completed: List<String>,
@@ -78,7 +76,6 @@ fun ChallengesCard(
 
 @Composable
 fun ChallengeRow(challenge: Challenge, isDone: Boolean, onToggle: () -> Unit) {
-    // The whole row is tappable, not just the small checkbox.
     Row(
         modifier = Modifier
             .fillMaxWidth()

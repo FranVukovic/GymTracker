@@ -22,14 +22,11 @@ class MainActivity : ComponentActivity() {
         val themePreferences = ThemePreferences(applicationContext)
 
         setContent {
-            // Load the saved choice. If there is none yet, follow the phone's setting.
             val systemIsDark = isSystemInDarkTheme()
             var isDarkMode by remember {
                 mutableStateOf(themePreferences.isDarkMode(default = systemIsDark))
             }
 
-            // Make the status bar icons (clock, battery) follow the app's
-            // dark mode switch instead of the phone's setting.
             DisposableEffect(isDarkMode) {
                 val barStyle = SystemBarStyle.auto(
                     lightScrim = Color.TRANSPARENT,

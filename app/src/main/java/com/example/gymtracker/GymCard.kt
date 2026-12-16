@@ -23,24 +23,16 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-// Building blocks shared by several screens.
-
-// Space between the screen edge and the content.
 val ScreenPadding = 16.dp
 
-// How much red is mixed into the gray at the start of the card gradient (0 = none, 1 = full red).
 private const val CARD_RED_TINT = 0.15f
 
-// One card style for the whole app: thin red border, rounded corners and a subtle
-// gradient from light red (top-left) to the normal gray surface (bottom-right).
-// Note: the content fills the card's full width so the gradient covers the whole card.
 @Composable
 fun GymCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // The light red is made from theme colors, so it follows light/dark mode by itself.
     val surface = MaterialTheme.colorScheme.surface
     val lightRed = lerp(surface, MaterialTheme.colorScheme.primary, CARD_RED_TINT)
     val cardGradient = Brush.linearGradient(listOf(lightRed, surface))
@@ -65,7 +57,6 @@ fun GymCard(
     }
 }
 
-// Simple top bar for pages opened from Home: back arrow + title.
 @Composable
 fun PageTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Row(

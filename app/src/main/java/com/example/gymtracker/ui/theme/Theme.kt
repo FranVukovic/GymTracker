@@ -6,9 +6,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-// Red is only used through primary (the + button, selected states)
-// and outline (card borders). Everything else is gray.
-
 private val DarkColorScheme = darkColorScheme(
     primary = DarkRed,
     onPrimary = White,
@@ -65,8 +62,6 @@ private val LightColorScheme = lightColorScheme(
     outlineVariant = LightSurfaceVariant
 )
 
-// The app's custom theme: colors + shapes + typography in one place.
-// Dynamic (wallpaper) color is intentionally not used.
 @Composable
 fun GymTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
