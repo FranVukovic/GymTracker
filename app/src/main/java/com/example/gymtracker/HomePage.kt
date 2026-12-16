@@ -1,58 +1,48 @@
 package com.example.gymtracker
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gymtracker.ui.theme.GymTrackerTheme
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
-data class Goal(val name: String, val progress: String)
+// How many goals the Home card shows. The rest are on the Daily goals page.
+private const val MAX_GOALS_ON_HOME = 5
 
-private val dailyGoals = listOf(
-    Goal("Protein", "0 / 150 g"),
-    Goal("Water", "0 / 3 L"),
-    Goal("Steps", "0 / 10k")
-)
+// How many open challenges the Home card shows.
+private const val MAX_CHALLENGES_ON_HOME = 2
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-    // No horizontal padding on the LazyColumn: the LazyRow
-    // uses contentPadding instead, so its cards can scroll to the screen edge.
+fun HomeScreen(
+    goals: List<DailyGoal>,
+    completedChallenges: List<String>,
+    onToggleGoal: (id: Int) -> Unit,
+    onCalendarClick: () -> Unit,
+    onDailyGoalsClick: () -> Unit,
+    onChallengesClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        contentPadding = PaddingValues(ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Text(
@@ -66,22 +56,29 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
 
         item {
-            Section(title = "Calendar") {
-                CalendarCard(modifier = Modifier.padding(horizontal = ScreenPadding))
+            HomeCard(title = "Calendar", onClick = onCalendarClick) {
+                val month = remember { currentMonth() }
+                Text(
+                    text = month.title,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                MonthGrid(month = month, compact = true)
             }
         }
 
         item {
-            Section(title = "Daily goals") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(dailyGoals, key = { it.name }) { goal ->
-                        GoalCard(
+            HomeCard(title = "Daily goals", onClick = onDailyGoalsClick) {
+                if (goals.isEmpty()) {
+                    PreviewHint("No goals yet")
+                } else {
+                    // Tapping a checkbox ticks the goal; tapping the rest of the card opens the page.
+                    goals.take(MAX_GOALS_ON_HOME).forEach { goal ->
+                        GoalCheckRow(
                             goal = goal,
-                            onClick = { /* Goal details come later */ },
-                            modifier = Modifier.animateItem()
+                            onCheckedChange = { onToggleGoal(goal.id) }
                         )
                     }
                 }
@@ -89,176 +86,111 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
 
         item {
-            Section(title = "Reminders") {
-                RemindersCard(modifier = Modifier.padding(horizontal = ScreenPadding))
-            }
-        }
-    }
-}
+            HomeCard(title = "Challenges", onClick = onChallengesClick) {
+                // Show the first challenges that are not ticked off yet.
+                val openChallenges = challenges
+                    .filter { it.name !in completedChallenges }
+                    .take(MAX_CHALLENGES_ON_HOME)
 
-@Composable
-fun GoalCard(goal: Goal, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    GymCard(modifier = modifier.width(128.dp), onClick = onClick) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            InitialAvatar(letter = goal.name.first())
-            Text(
-                text = goal.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = goal.progress,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-// Round gray circle with a thin red ring and the first letter inside.
-@Composable
-fun InitialAvatar(letter: Char, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = letter.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-fun CalendarCard(modifier: Modifier = Modifier) {
-    val calendar = remember { Calendar.getInstance() }
-    val today = calendar.get(Calendar.DAY_OF_MONTH)
-    val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val monthTitle = remember {
-        SimpleDateFormat("LLLL yyyy", Locale.getDefault())
-            .format(calendar.time)
-            .replaceFirstChar { it.uppercase() }
-    }
-
-    val firstOfMonth = (calendar.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
-    val emptyCells = (firstOfMonth.get(Calendar.DAY_OF_WEEK) + 5) % 7
-
-    // null = empty cell, number = day of the month. Split into weeks of 7.
-    val cells: List<Int?> = List(emptyCells) { null } + (1..daysInMonth).toList()
-    val weeks = cells.chunked(7)
-
-    TitledCard(title = monthTitle, icon = Icons.Default.DateRange, modifier = modifier) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            listOf("M", "T", "W", "T", "F", "S", "S").forEach { dayName ->
-                Text(
-                    text = dayName,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        weeks.forEach { week ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                for (i in 0 until 7) {
-                    val day = week.getOrNull(i)
-                    DayCell(
-                        day = day,
-                        isToday = day == today,
-                        modifier = Modifier.weight(1f)
-                    )
+                if (openChallenges.isEmpty()) {
+                    PreviewHint("All challenges done!")
+                } else {
+                    openChallenges.forEach { challenge ->
+                        ChallengePreview(challenge = challenge)
+                    }
                 }
             }
         }
     }
 }
 
+// A clickable GymCard with a centered titleMedium header and a divider under it.
 @Composable
-fun DayCell(day: Int?, isToday: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.aspectRatio(1f).padding(2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        if (day != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        color = if (isToday) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surface,
-                        shape = MaterialTheme.shapes.small
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = day.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isToday) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-    }
-}
-
-// One card with a row per reminder. The section header above it is the title.
-@Composable
-fun RemindersCard(modifier: Modifier = Modifier) {
-    GymCard(modifier = modifier.fillMaxWidth()) {
+private fun HomeCard(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    GymCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ReminderRow(name = "Protein", value = "0 / 150 g")
+            Text(
+                text = title,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleMedium
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            ReminderRow(name = "Water", value = "0 / 3 L")
+            content()
         }
     }
 }
 
+// Small gray box with the challenge name and description.
 @Composable
-fun ReminderRow(name: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+private fun ChallengePreview(challenge: Challenge) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+            .padding(12.dp)
     ) {
         Text(
-            text = name,
+            text = challenge.name,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
+            fontWeight = FontWeight.Bold
         )
         Text(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            text = challenge.description,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
-@Preview(showBackground = true, heightDp = 1200)
+@Composable
+private fun PreviewHint(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Preview(showBackground = true, heightDp = 1000)
 @Composable
 fun HomeScreenPreview() {
     GymTrackerTheme {
-        HomeScreen()
+        HomeScreen(
+            goals = listOf(
+                DailyGoal(1, "Protein", 150, "g", 90),
+                DailyGoal(2, "Water", 3, "L", 1)
+            ),
+            completedChallenges = emptyList(),
+            onToggleGoal = {},
+            onCalendarClick = {},
+            onDailyGoalsClick = {},
+            onChallengesClick = {}
+        )
     }
 }
 
-@Preview(showBackground = true, heightDp = 1200)
+@Preview(showBackground = true, heightDp = 1000)
 @Composable
 fun HomeScreenDarkPreview() {
     GymTrackerTheme(darkTheme = true) {
-        HomeScreen()
+        HomeScreen(
+            goals = emptyList(),
+            completedChallenges = emptyList(),
+            onToggleGoal = {},
+            onCalendarClick = {},
+            onDailyGoalsClick = {},
+            onChallengesClick = {}
+        )
     }
 }

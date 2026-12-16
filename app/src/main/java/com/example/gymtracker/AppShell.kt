@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,10 +38,21 @@ import com.example.gymtracker.ui.theme.GymTrackerTheme
 // All screen routes in one place, so they are not typed by hand everywhere.
 object Routes {
     const val HOME = "home"
-    const val PROFILE = "profile"
     const val SETTINGS = "settings"
     const val ADD_WORKOUT = "addWorkout"
+    const val CALENDAR = "calendar"
+    const val DAILY_GOALS = "dailyGoals"
+    const val CHALLENGES = "challenges"
 }
+
+// Pages opened from the Home cards. The Home item stays selected on them.
+private val homePages = listOf(Routes.HOME, Routes.CALENDAR, Routes.DAILY_GOALS, Routes.CHALLENGES)
+
+// Lets rememberSaveable keep a mutableStateListOf when the phone is rotated.
+private fun <T : Any> stateListSaver() = listSaver<SnapshotStateList<T>, T>(
+    save = { list -> list.toList() },
+    restore = { saved -> saved.toMutableStateList() }
+)
 
 @Composable
 fun AppShell(
@@ -50,16 +64,31 @@ fun AppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // Kept here (not inside a page) so Home and the Daily goals page show the same list.
+    // Starts with 2 sample goals.
+    // TODO: load and save goals with the database.
+    val dailyGoals = rememberSaveable(saver = stateListSaver<DailyGoal>()) {
+        mutableStateListOf(
+            DailyGoal(id = 1, name = "Protein", target = 150, unit = "g", current = 90),
+            DailyGoal(id = 2, name = "Water", target = 3, unit = "L", current = 1)
+        )
+    }
+
+    // Names of the challenges that are ticked off. Shared by Home and the Challenges page.
+    // TODO: save completed challenges with the database.
+    val completedChallenges = rememberSaveable(saver = stateListSaver<String>()) {
+        mutableStateListOf()
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = {
             // The bar is visible on every screen.
             GymBottomBar(
-                currentRoute = currentRoute,
+                isHomeSelected = currentRoute in homePages,
+                isSettingsSelected = currentRoute == Routes.SETTINGS,
                 onHomeClick = { navController.navigateToTab(Routes.HOME) },
-                onProfileClick = { navController.navigateToTab(Routes.PROFILE) },
                 onAddWorkoutClick = { navController.navigateToTab(Routes.ADD_WORKOUT) },
-                onStatsClick = { /* Stats screen comes later */ },
                 onSettingsClick = { navController.navigateToTab(Routes.SETTINGS) }
             )
         }
@@ -70,10 +99,43 @@ fun AppShell(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.HOME) {
-                HomeScreen()
+                HomeScreen(
+                    goals = dailyGoals,
+                    completedChallenges = completedChallenges,
+                    onToggleGoal = { id -> dailyGoals.toggleDone(id) },
+                    onCalendarClick = { navController.openPage(Routes.CALENDAR) },
+                    onDailyGoalsClick = { navController.openPage(Routes.DAILY_GOALS) },
+                    onChallengesClick = { navController.openPage(Routes.CHALLENGES) }
+                )
             }
-            composable(Routes.PROFILE) {
-                ProfileScreen()
+            composable(Routes.CALENDAR) {
+                CalendarPage(onBack = { navController.goBack() })
+            }
+            composable(Routes.DAILY_GOALS) {
+                DailyGoalsPage(
+                    goals = dailyGoals,
+                    onAddGoal = { name, target, unit ->
+                        val nextId = (dailyGoals.maxOfOrNull { it.id } ?: 0) + 1
+                        dailyGoals.add(
+                            DailyGoal(id = nextId, name = name, target = target, unit = unit, current = 0)
+                        )
+                    },
+                    onToggleGoal = { id -> dailyGoals.toggleDone(id) },
+                    onBack = { navController.goBack() }
+                )
+            }
+            composable(Routes.CHALLENGES) {
+                ChallengesPage(
+                    completed = completedChallenges,
+                    onToggle = { name ->
+                        if (name in completedChallenges) {
+                            completedChallenges.remove(name)
+                        } else {
+                            completedChallenges.add(name)
+                        }
+                    },
+                    onBack = { navController.goBack() }
+                )
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
@@ -82,9 +144,21 @@ fun AppShell(
                 )
             }
             composable(Routes.ADD_WORKOUT) {
-                AddWorkoutScreen()
+                AddWorkoutScreen(
+                    // Cancel and Save both close the screen and go back to Home.
+                    // TODO: after saving, go to Home with the new template selected.
+                    onClose = { navController.goBack() }
+                )
             }
         }
+    }
+}
+
+// Ticks a goal on or off. Replacing the item (copy) tells Compose to redraw it.
+private fun MutableList<DailyGoal>.toggleDone(id: Int) {
+    val index = indexOfFirst { it.id == id }
+    if (index != -1) {
+        this[index] = this[index].copy(isDone = !this[index].isDone)
     }
 }
 
@@ -97,13 +171,27 @@ private fun NavController.navigateToTab(route: String) {
     }
 }
 
+// Opens a page from a Home card. launchSingleTop stops a double tap from opening it twice.
+private fun NavController.openPage(route: String) {
+    navigate(route) {
+        launchSingleTop = true
+    }
+}
+
+// popBackStack(), but only if there is a screen to go back to.
+// Without this check, tapping back twice quickly could remove Home and leave a blank screen.
+private fun NavController.goBack() {
+    if (previousBackStackEntry != null) {
+        popBackStack()
+    }
+}
+
 @Composable
 fun GymBottomBar(
-    currentRoute: String?,
+    isHomeSelected: Boolean,
+    isSettingsSelected: Boolean,
     onHomeClick: () -> Unit,
-    onProfileClick: () -> Unit,
     onAddWorkoutClick: () -> Unit,
-    onStatsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -117,18 +205,12 @@ fun GymBottomBar(
     )
 
     NavigationBar(modifier = modifier) {
+        // Left: Home
         NavigationBarItem(
-            selected = currentRoute == Routes.HOME,
+            selected = isHomeSelected,
             onClick = onHomeClick,
             icon = { Icon(Icons.Default.Home, contentDescription = null) },
             label = { Text("Home") },
-            colors = itemColors
-        )
-        NavigationBarItem(
-            selected = currentRoute == Routes.PROFILE,
-            onClick = onProfileClick,
-            icon = { Icon(Icons.Default.Person, contentDescription = null) },
-            label = { Text("Profile") },
             colors = itemColors
         )
 
@@ -151,16 +233,9 @@ fun GymBottomBar(
             }
         }
 
-        // Placeholder: no Stats screen yet
+        // Right: Settings
         NavigationBarItem(
-            selected = false,
-            onClick = onStatsClick,
-            icon = { Icon(Icons.Default.Star, contentDescription = null) },
-            label = { Text("Stats") },
-            colors = itemColors
-        )
-        NavigationBarItem(
-            selected = currentRoute == Routes.SETTINGS,
+            selected = isSettingsSelected,
             onClick = onSettingsClick,
             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
             label = { Text("Settings") },
